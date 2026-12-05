@@ -59,12 +59,14 @@ public class FilmService {
     }
 
     public void addLike(long id, long userId) {
-
         Film film = filmStorage.findById(id).orElseThrow(() ->
                 new NotFoundException("Фильм с id = " + id + " не найден"));
+        userStorage.findById(userId).orElseThrow(() ->
+                new NotFoundException("Пользователь с id = " + userId + " не найден"));
 
         film.getLikes().add(userId);
     }
+
 
     public void removeLike(long id, long userId) {
         Film film = filmStorage.findById(id).orElseThrow(() ->
