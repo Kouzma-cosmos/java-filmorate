@@ -29,24 +29,18 @@ public class UserService {
         if (newUser.getId() == null) {
             throw new ValidationException("Id должен быть указан");
         }
-        if (userStorage.findById(newUser.getId()).isEmpty()) {
-            throw new NotFoundException("Пользователь с id = " + newUser.getId() + " не найден");
-        }
+        findById(newUser.getId());
         validate(newUser);
         return userStorage.update(newUser);
     }
 
     public void addFriendById(long id, long friendId) {
-
         if (id == friendId) {
             throw new ValidationException("Id должны быть различны");
         }
 
-        User user = userStorage.findById(id).orElseThrow(() ->
-                new NotFoundException("Пользователь с id = " + id + " не найден"));
-        User friend = userStorage.findById(friendId).orElseThrow(() ->
-                new NotFoundException("Пользователь с id = " + friendId + " не найден"));
-
+        User user = findById(id);
+        User friend = findById(friendId);
         user.getFriends().add(friendId);
         friend.getFriends().add(id);
     }
@@ -58,11 +52,9 @@ public class UserService {
         if (user.getLogin() == null || user.getLogin().isBlank() || user.getLogin().contains(" ")) {
             throw new ValidationException("Некорректный формат логина");
         }
-
         if (user.getName() == null || user.getName().isBlank()) {
             user.setName(user.getLogin());
         }
-
         if (user.getBirthday() == null || user.getBirthday().isAfter(LocalDate.now())) {
             throw new ValidationException("Некорректная дата рождения");
         }
@@ -74,17 +66,19 @@ public class UserService {
     }
 
     public void removeFriend(long id, long friendId) {
-
-        User user = userStorage.findById(id).orElseThrow(() ->
-                new NotFoundException("Пользователь с id = " + id + " не найден"));
-        User friend = userStorage.findById(friendId).orElseThrow(() ->
-                new NotFoundException("Пользователь с id = " + friendId + " не найден"));
-
+        if (id == friendId) {
+            throw new ValidationException("Id должны быть различны");
+        }
+        User user = findById(id);
+        User friend = findById(friendId);
         user.getFriends().remove(friendId);
         friend.getFriends().remove(id);
     }
 
     public List<User> getCommonFriends(long id, long otherId) {
+        if (id == otherId) {
+            throw new ValidationException("Id должны быть различны");
+        }
         User user = findById(id);
         User otherUser = findById(otherId);
 

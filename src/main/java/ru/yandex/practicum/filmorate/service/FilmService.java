@@ -34,11 +34,7 @@ public class FilmService {
         if (newFilm.getId() == null) {
             throw new ValidationException("Id должен быть указан");
         }
-
-        if (filmStorage.findById(newFilm.getId()).isEmpty()) {
-            throw new NotFoundException("Фильм с id = " + newFilm.getId() + " не найден");
-        }
-
+        findById(newFilm.getId());
         validate(newFilm);
         return filmStorage.update(newFilm);
     }
@@ -59,34 +55,25 @@ public class FilmService {
     }
 
     public void addLike(long id, long userId) {
-        Film film = filmStorage.findById(id).orElseThrow(() ->
-                new NotFoundException("Фильм с id = " + id + " не найден"));
-        userStorage.findById(userId).orElseThrow(() ->
-                new NotFoundException("Пользователь с id = " + userId + " не найден"));
-
+        Film film = findById(id);
+        userStorage.findById(userId);
         film.getLikes().add(userId);
     }
 
-
     public void removeLike(long id, long userId) {
-        Film film = filmStorage.findById(id).orElseThrow(() ->
-                new NotFoundException("Фильм с id = " + id + " не найден"));
-
-        userStorage.findById(userId).orElseThrow(() ->
-                new NotFoundException("Пользователь с id = " + userId + " не найден"));
-
+        Film film = findById(id);
+        userStorage.findById(userId);
         film.getLikes().remove(userId);
     }
 
     public List<Film> getPopular(int count) {
-        return filmStorage.findAll().stream()
-                .sorted((f1, f2) -> Integer.compare(f2.getLikes().size(), f1.getLikes().size()))
-                .limit(count)
-                .toList();
+        if (count < 0) {
+            throw new ValidationException("Некорректный показатель рейтинга");
+        }
+        return filmStorage.getPopular(count);
     }
 
     public Film findById(long id) {
-        return filmStorage.findById(id)
-                .orElseThrow(() -> new NotFoundException("Фильм с id = " + id + " не найден"));
+        return filmStorage.findById(id).orElseThrow(() -> new NotFoundException("Фильм с id = " + id + " не найден"));
     }
 }
