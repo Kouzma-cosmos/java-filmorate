@@ -1,5 +1,6 @@
 package ru.yandex.practicum.filmorate;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import ru.yandex.practicum.filmorate.controller.FilmController;
@@ -8,6 +9,12 @@ import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.service.FilmService;
+import ru.yandex.practicum.filmorate.service.UserService;
+import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
+import ru.yandex.practicum.filmorate.storage.film.InMemoryFilmStorage;
+import ru.yandex.practicum.filmorate.storage.user.InMemoryUserStorage;
+import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.time.LocalDate;
 import java.time.Month;
@@ -17,6 +24,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 class FilmorateApplicationTests {
+    private FilmController filmController;
+    private UserController userController;
+
+    @BeforeEach
+    void setUp() {
+        UserStorage userStorage = new InMemoryUserStorage();
+        FilmStorage filmStorage = new InMemoryFilmStorage();
+
+        UserService userService = new UserService(userStorage);
+        FilmService filmService = new FilmService(filmStorage, userStorage);
+
+        userController = new UserController(userService);
+        filmController = new FilmController(filmService);
+    }
 
     @Test
     void contextLoads() {
@@ -25,8 +46,6 @@ class FilmorateApplicationTests {
     @Test
     void shouldCreateValidFilm() {
 
-        FilmController controller = new FilmController();
-
         Film film = new Film();
         film.setName("Матрица");
         film.setDescription("Культовый научно-фантастический боевик братьев Вачовски");
@@ -34,8 +53,8 @@ class FilmorateApplicationTests {
         film.setDuration(136);
 
 
-        Film createdFilm = controller.create(film);
-        Collection<Film> allFilms = controller.findAll();
+        Film createdFilm = filmController.create(film);
+        Collection<Film> allFilms = filmController.findAll();
 
         assertNotNull(createdFilm.getId(), "Фильму должен присвоиться id");
         assertEquals(1, allFilms.size(), "В хранилище должен появиться 1 фильм");
@@ -44,8 +63,6 @@ class FilmorateApplicationTests {
 
     @Test
     void shouldCreateFilmWhenDescriptionIs200Chars() {
-
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setName("Груз 200");
@@ -56,8 +73,8 @@ class FilmorateApplicationTests {
         film.setReleaseDate(LocalDate.of(2007, Month.JUNE, 14));
         film.setDuration(90);
 
-        Film createdFilm = controller.create(film);
-        Collection<Film> allFilms = controller.findAll();
+        Film createdFilm = filmController.create(film);
+        Collection<Film> allFilms = filmController.findAll();
 
         assertNotNull(createdFilm.getId(), "Фильму должен присвоиться id");
         assertEquals(1, allFilms.size(), "В хранилище должен появиться 1 фильм");
@@ -66,7 +83,6 @@ class FilmorateApplicationTests {
 
     @Test
     void shouldThrowExceptionWhenNameIsBlank() {
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setName(" ");
@@ -76,17 +92,16 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.create(film),
+                () -> filmController.create(film),
                 "Должно выброситься исключение при пустом названии"
         );
 
         assertEquals("Название не может быть пустым", exception.getMessage());
-        assertTrue(controller.findAll().isEmpty());
+        assertTrue(filmController.findAll().isEmpty());
     }
 
     @Test
     void shouldThrowExceptionWhenDesriptionIsMore200Chars() {
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setName("Гравитация");
@@ -102,17 +117,16 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.create(film),
+                () -> filmController.create(film),
                 "Должно выброситься исключение при избыточном описании"
         );
 
         assertEquals("Превышено допустимое кол-во символов в поле 'description'", exception.getMessage());
-        assertTrue(controller.findAll().isEmpty());
+        assertTrue(filmController.findAll().isEmpty());
     }
 
     @Test
     void shouldThrowExceptionWhenInvalidReleaseDate() {
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setName("Криминальное чтиво");
@@ -124,18 +138,16 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.create(film),
+                () -> filmController.create(film),
                 "Должно выброситься исключение при некорректной дате релиза"
         );
 
         assertEquals("Некорректная дата релиза", exception.getMessage());
-        assertTrue(controller.findAll().isEmpty());
+        assertTrue(filmController.findAll().isEmpty());
     }
 
     @Test
     void shouldCreateFilmWhenReleaseDateEquals28_12_1895() {
-
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setName("Cinématographe Lumière");
@@ -143,8 +155,8 @@ class FilmorateApplicationTests {
         film.setReleaseDate(LocalDate.of(1895, Month.DECEMBER, 28));
         film.setDuration(20);
 
-        Film createdFilm = controller.create(film);
-        Collection<Film> allFilms = controller.findAll();
+        Film createdFilm = filmController.create(film);
+        Collection<Film> allFilms = filmController.findAll();
 
         assertNotNull(createdFilm.getId(), "Фильму должен присвоиться id");
         assertEquals(1, allFilms.size(), "В хранилище должен появиться 1 фильм");
@@ -153,7 +165,6 @@ class FilmorateApplicationTests {
 
     @Test
     void shouldThrowExceptionWhenInvalidDuration() {
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setName("Летят журавли");
@@ -165,17 +176,16 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.create(film),
+                () -> filmController.create(film),
                 "Должно выброситься исключение при некорректной продолжительности"
         );
 
         assertEquals("Продолжительность фильма должна быть положительным числом", exception.getMessage());
-        assertTrue(controller.findAll().isEmpty());
+        assertTrue(filmController.findAll().isEmpty());
     }
 
     @Test
     void shouldUpdateFilm() {
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setName("Матрица");
@@ -183,7 +193,7 @@ class FilmorateApplicationTests {
         film.setReleaseDate(LocalDate.of(1999, Month.MARCH, 31));
         film.setDuration(136);
 
-        Film createdFilm = controller.create(film);
+        Film createdFilm = filmController.create(film);
 
         Film filmToUpdate = new Film();
         filmToUpdate.setId(createdFilm.getId());
@@ -192,16 +202,15 @@ class FilmorateApplicationTests {
         filmToUpdate.setReleaseDate(LocalDate.of(1999, Month.MARCH, 31));
         filmToUpdate.setDuration(136);
 
-        controller.update(filmToUpdate);
+        filmController.update(filmToUpdate);
 
-        Film savedFilm = controller.findAll().iterator().next();
+        Film savedFilm = filmController.findAll().iterator().next();
         assertEquals("Культовый научно-фантастический боевик сестер Вачовски",
                 savedFilm.getDescription(), "Описание в хранилище должно измениться");
     }
 
     @Test
     void shouldThrowExceptionWhenIdIsEmpty() {
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setName("Гарри Поттер и философский камень");
@@ -209,7 +218,7 @@ class FilmorateApplicationTests {
         film.setReleaseDate(LocalDate.of(2001, Month.NOVEMBER, 4));
         film.setDuration(152);
 
-        controller.create(film);
+        filmController.create(film);
 
         Film filmToUpdate = new Film();
         filmToUpdate.setName(film.getName());
@@ -219,10 +228,10 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.update(filmToUpdate),
+                () -> filmController.update(filmToUpdate),
                 "Должно выброситься исключение при отсутствии id"
         );
-        Film savedFilm = controller.findAll().iterator().next();
+        Film savedFilm = filmController.findAll().iterator().next();
         assertEquals("Id должен быть указан", exception.getMessage());
         assertEquals("Гарри поступает в школу магии Хогвартс и заводит друзей",
                 savedFilm.getDescription(), "Описание объекта в хранилище не должно измениться");
@@ -230,7 +239,6 @@ class FilmorateApplicationTests {
 
     @Test
     void shouldThrowExceptionWhenFilmNotFound() {
-        FilmController controller = new FilmController();
 
         Film film = new Film();
         film.setId(1L);
@@ -242,18 +250,16 @@ class FilmorateApplicationTests {
 
         NotFoundException exception = assertThrows(
                 NotFoundException.class,
-                () -> controller.update(film),
+                () -> filmController.update(film),
                 "Должно выброситься исключение при отсутствии фильма в хранилище"
         );
 
         assertEquals("Фильм с id = " + film.getId() + " не найден", exception.getMessage());
-        assertEquals(0, controller.findAll().size());
+        assertEquals(0, filmController.findAll().size());
     }
 
     @Test
     void shouldCreateValidUser() {
-
-        UserController controller = new UserController();
 
         User user = new User();
         user.setEmail("carica77@ya.ru");
@@ -262,8 +268,8 @@ class FilmorateApplicationTests {
         user.setBirthday(LocalDate.of(1989, Month.FEBRUARY, 16));
 
 
-        User createdUser = controller.create(user);
-        Collection<User> allUsers = controller.findAll();
+        User createdUser = userController.create(user);
+        Collection<User> allUsers = userController.findAll();
 
         assertNotNull(createdUser.getId(), "Пользователю должен присвоиться id");
         assertEquals(1, allUsers.size(), "В хранилище должен появиться 1 пользователь");
@@ -273,23 +279,20 @@ class FilmorateApplicationTests {
     @Test
     void shouldCreateUserWithLoginInsteadForName() {
 
-        UserController controller = new UserController();
-
         User user = new User();
         user.setEmail("savol@mail.ru");
         user.setLogin("savvaon");
         user.setBirthday(LocalDate.of(2015, Month.APRIL, 28));
 
-        controller.create(user);
+        userController.create(user);
 
-        User savedUser = controller.findAll().iterator().next();
+        User savedUser = userController.findAll().iterator().next();
         assertEquals("savvaon", savedUser.getName(), "Именем должен стать логин");
 
     }
 
     @Test
     void shouldThrowExceptionWhenInvalidEmail() {
-        UserController controller = new UserController();
 
         User user = new User();
         user.setEmail("tikhvolokh.ru");
@@ -299,17 +302,16 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.create(user),
+                () -> userController.create(user),
                 "Должно выброситься исключение при некорректном email"
         );
 
         assertEquals("Некорректный формат email", exception.getMessage());
-        assertTrue(controller.findAll().isEmpty());
+        assertTrue(userController.findAll().isEmpty());
     }
 
     @Test
     void shouldThrowExceptionWhenInvalidLogin() {
-        UserController controller = new UserController();
 
         User user = new User();
         user.setEmail("jhoanvolokhov@gmail.com");
@@ -319,17 +321,16 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.create(user),
+                () -> userController.create(user),
                 "Должно выброситься исключение при некорректном логине"
         );
 
         assertEquals("Некорректный формат логина", exception.getMessage());
-        assertTrue(controller.findAll().isEmpty());
+        assertTrue(userController.findAll().isEmpty());
     }
 
     @Test
     void shouldThrowExceptionWhenLoginContainsBlank() {
-        UserController controller = new UserController();
 
         User user = new User();
         user.setEmail("gulya-pr@ya.ru");
@@ -339,17 +340,16 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.create(user),
+                () -> userController.create(user),
                 "Должно выброситься исключение при некорректном логине"
         );
 
         assertEquals("Некорректный формат логина", exception.getMessage());
-        assertTrue(controller.findAll().isEmpty());
+        assertTrue(userController.findAll().isEmpty());
     }
 
     @Test
     void shouldThrowExceptionWhenInvalidBirthday() {
-        UserController controller = new UserController();
 
         User user = new User();
         user.setEmail("postumvolokhov@rambler.ru");
@@ -359,17 +359,16 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.create(user),
+                () -> userController.create(user),
                 "Должно выброситься исключение при некорректной дате рождения"
         );
 
         assertEquals("Некорректная дата рождения", exception.getMessage());
-        assertTrue(controller.findAll().isEmpty());
+        assertTrue(userController.findAll().isEmpty());
     }
 
     @Test
     void shouldUpdateUser() {
-        UserController controller = new UserController();
 
         User user = new User();
         user.setEmail("kuzmavolohov@mail.ru");
@@ -377,7 +376,7 @@ class FilmorateApplicationTests {
         user.setName("Кузьма");
         user.setBirthday(LocalDate.of(1992, Month.OCTOBER, 29));
 
-        controller.create(user);
+        userController.create(user);
 
         User userToUpdate = new User();
         userToUpdate.setId(user.getId());
@@ -386,16 +385,15 @@ class FilmorateApplicationTests {
         userToUpdate.setName(user.getName());
         userToUpdate.setBirthday(user.getBirthday());
 
-        controller.update(userToUpdate);
+        userController.update(userToUpdate);
 
-        User savedUser = controller.findAll().iterator().next();
+        User savedUser = userController.findAll().iterator().next();
         assertEquals("kuzmavolohov@gmail.com",
                 savedUser.getEmail(), "Email объекта в хранилище должен измениться");
     }
 
     @Test
     void shouldThrowExceptionWhenUserNotFound() {
-        UserController controller = new UserController();
 
         User user = new User();
         user.setId(1L);
@@ -406,17 +404,16 @@ class FilmorateApplicationTests {
 
         NotFoundException exception = assertThrows(
                 NotFoundException.class,
-                () -> controller.update(user),
+                () -> userController.update(user),
                 "Должно выброситься исключение при отсутствии пользователя в хранилище"
         );
 
         assertEquals("Пользователь с id = " + user.getId() + " не найден", exception.getMessage());
-        assertEquals(0, controller.findAll().size());
+        assertEquals(0, userController.findAll().size());
     }
 
     @Test
     void shouldThrowExceptionWhenIdIsNull() {
-        UserController controller = new UserController();
 
         User user = new User();
         user.setEmail("alvol56@ya.ru");
@@ -424,7 +421,7 @@ class FilmorateApplicationTests {
         user.setName("Александр");
         user.setBirthday(LocalDate.of(1956, Month.SEPTEMBER, 13));
 
-        controller.create(user);
+        userController.create(user);
 
         User userToUpdate = new User();
         userToUpdate.setEmail("alvolokhov56@yandex.ru");
@@ -434,10 +431,10 @@ class FilmorateApplicationTests {
 
         ValidationException exception = assertThrows(
                 ValidationException.class,
-                () -> controller.update(userToUpdate),
+                () -> userController.update(userToUpdate),
                 "Должно выброситься исключение при отсутствии id"
         );
-        User savedUser = controller.findAll().iterator().next();
+        User savedUser = userController.findAll().iterator().next();
         assertEquals("Id должен быть указан", exception.getMessage());
         assertEquals("alvol56@ya.ru",
                 savedUser.getEmail(), "Email объекта в хранилище не должен измениться");
