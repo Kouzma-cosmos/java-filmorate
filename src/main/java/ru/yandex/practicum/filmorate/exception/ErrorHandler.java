@@ -1,6 +1,7 @@
 package ru.yandex.practicum.filmorate.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -28,7 +29,17 @@ public class ErrorHandler {
     @ExceptionHandler
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ErrorResponse handleThrowable(final Throwable e) {
-        log.error("Непредвиденная ошибка: ", e); // здесь передаём сам объект 'e', чтобы в лог записался весь StackTrace
+        log.error("Непредвиденная ошибка: ", e);
         return new ErrorResponse("Произошла непредвиденная ошибка", e.getMessage());
     }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleDataIntegrityViolation(final DataIntegrityViolationException e) {
+        return new ErrorResponse(
+                "Объект не найден",
+                "Передан несуществующий идентификатор: " + e.getMessage()
+        );
+    }
+
 }

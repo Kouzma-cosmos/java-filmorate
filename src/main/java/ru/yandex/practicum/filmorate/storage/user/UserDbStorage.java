@@ -91,16 +91,13 @@ public class UserDbStorage extends BaseRepository<User> implements UserStorage {
 
     @Override
     public void addFriend(long userId, long friendId) {
-        // Проверяем, отправлял ли второй пользователь заявку ранее
         String checkSql = "SELECT COUNT(*) FROM friendships WHERE user_id = ? AND friend_id = ?";
         Integer count = jdbc.queryForObject(checkSql, Integer.class, friendId, userId);
         boolean isConfirmed = count != null && count > 0;
 
-        // Добавляем или обновляем заявку от userId к friendId
         String mergeSql = "MERGE INTO friendships (user_id, friend_id, status) KEY (user_id, friend_id) VALUES (?, ?, ?)";
         jdbc.update(mergeSql, userId, friendId, isConfirmed);
 
-        // Если заявка взаимная, подтверждаем статус и у второго пользователя
         if (isConfirmed) {
             jdbc.update("UPDATE friendships SET status = TRUE WHERE user_id = ? AND friend_id = ?", friendId, userId);
         }

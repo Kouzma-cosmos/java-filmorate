@@ -76,25 +76,18 @@ public class UserService {
         userStorage.removeFriend(id, friendId);
     }
 
+    public List<User> getFriends(long id) {
+        findById(id);
+        return userStorage.getFriends(id);
+    }
+
     public List<User> getCommonFriends(long id, long otherId) {
         if (id == otherId) {
             throw new ValidationException("Id должны быть различны");
         }
-        User user = findById(id);
-        User otherUser = findById(otherId);
-
-        return user.getFriends().keySet().stream()
-                .filter(otherUser.getFriends()::containsKey)
-                .map(this::findById)
-                .toList();
-    }
-
-    public List<User> getFriends(long id) {
-        User user = findById(id);
-
-        return user.getFriends().keySet().stream()
-                .map(this::findById)
-                .toList();
+        findById(id);
+        findById(otherId);
+        return userStorage.getCommonFriends(id, otherId);
     }
 
 }
