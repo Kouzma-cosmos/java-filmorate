@@ -59,7 +59,7 @@ public class FilmService {
         userStorage.findById(userId).orElseThrow(() ->
                 new NotFoundException("Пользователь с id = " + userId + " не найден"));
 
-        film.getLikes().add(userId);
+        filmStorage.addLike(id, userId);
     }
 
     public void removeLike(long id, long userId) {
@@ -67,7 +67,7 @@ public class FilmService {
         userStorage.findById(userId).orElseThrow(() ->
                 new NotFoundException("Пользователь с id = " + userId + " не найден"));
 
-        film.getLikes().remove(userId);
+        filmStorage.removeLike(id, userId);
     }
 
     public List<Film> getPopular(int count) {

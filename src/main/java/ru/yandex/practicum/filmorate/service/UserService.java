@@ -39,10 +39,10 @@ public class UserService {
             throw new ValidationException("Id должны быть различны");
         }
 
-        User user = findById(id);
-        User friend = findById(friendId);
-        user.getFriends().add(friendId);
-        friend.getFriends().add(id);
+        findById(id);
+        findById(friendId);
+
+        userStorage.addFriend(id, friendId);
     }
 
     private void validate(User user) {
@@ -69,30 +69,25 @@ public class UserService {
         if (id == friendId) {
             throw new ValidationException("Id должны быть различны");
         }
+
         User user = findById(id);
         User friend = findById(friendId);
-        user.getFriends().remove(friendId);
-        friend.getFriends().remove(id);
+
+        userStorage.removeFriend(id, friendId);
+    }
+
+    public List<User> getFriends(long id) {
+        findById(id);
+        return userStorage.getFriends(id);
     }
 
     public List<User> getCommonFriends(long id, long otherId) {
         if (id == otherId) {
             throw new ValidationException("Id должны быть различны");
         }
-        User user = findById(id);
-        User otherUser = findById(otherId);
-
-        return user.getFriends().stream()
-                .filter(otherUser.getFriends()::contains)
-                .map(this::findById)
-                .toList();
+        findById(id);
+        findById(otherId);
+        return userStorage.getCommonFriends(id, otherId);
     }
 
-    public List<User> getFriends(long id) {
-        User user = findById(id);
-
-        return user.getFriends().stream()
-                .map(this::findById)
-                .toList();
-    }
 }
