@@ -56,4 +56,14 @@ public class InMemoryFilmStorage implements FilmStorage {
                 .orElse(0);
         return ++currentMaxId;
     }
+
+    @Override
+    public void addLike(long filmId, long userId) {
+    }
+
+    @Override
+    public void removeLike(long filmId, long userId) {
+    }
+
+
 }

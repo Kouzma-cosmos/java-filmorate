@@ -39,10 +39,10 @@ public class UserService {
             throw new ValidationException("Id должны быть различны");
         }
 
-        User user = findById(id);
-        User friend = findById(friendId);
-        user.getFriends().add(friendId);
-        friend.getFriends().add(id);
+        findById(id);
+        findById(friendId);
+
+        userStorage.addFriend(id, friendId);
     }
 
     private void validate(User user) {
@@ -69,10 +69,11 @@ public class UserService {
         if (id == friendId) {
             throw new ValidationException("Id должны быть различны");
         }
+
         User user = findById(id);
         User friend = findById(friendId);
-        user.getFriends().remove(friendId);
-        friend.getFriends().remove(id);
+
+        userStorage.removeFriend(id, friendId);
     }
 
     public List<User> getCommonFriends(long id, long otherId) {
@@ -82,8 +83,8 @@ public class UserService {
         User user = findById(id);
         User otherUser = findById(otherId);
 
-        return user.getFriends().stream()
-                .filter(otherUser.getFriends()::contains)
+        return user.getFriends().keySet().stream()
+                .filter(otherUser.getFriends()::containsKey)
                 .map(this::findById)
                 .toList();
     }
@@ -91,8 +92,9 @@ public class UserService {
     public List<User> getFriends(long id) {
         User user = findById(id);
 
-        return user.getFriends().stream()
+        return user.getFriends().keySet().stream()
                 .map(this::findById)
                 .toList();
     }
+
 }
